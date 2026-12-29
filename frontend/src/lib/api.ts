@@ -64,8 +64,10 @@ async function readError(response: Response): Promise<string> {
     // Validation errors: one line for each field
     return data.detail
       .map((e: { loc: string[]; msg: string }) => {
+        const message = e.msg.replace("Value error, ", "");
+        if (e.loc.length < 2) return message; // the rule is about the whole form, not one field
         const field = String(e.loc.at(-1)).replaceAll("_", " ");
-        return `${field[0]?.toUpperCase()}${field.slice(1)}: ${e.msg.replace("Value error, ", "")}`;
+        return `${field[0]?.toUpperCase()}${field.slice(1)}: ${message}`;
       })
       .join("\n");
   }

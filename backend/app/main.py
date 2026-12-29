@@ -27,6 +27,8 @@ api = APIRouter(
     responses={
         401: {"model": ErrorOut, "description": "Not signed in"},
         403: {"model": ErrorOut, "description": "Signed in, but not allowed"},
+        404: {"model": ErrorOut, "description": "Not found"},
+        409: {"model": ErrorOut, "description": "Breaks a rule, such as a full group"},
     },
 )
 for module in (auth, users, groups, proposals, milestones, projects):
