@@ -1,0 +1,42 @@
+# Render Blueprint: creates the database and both containers from this repository.
+# The free database is deleted some time after 30 days, so create it close to the submission date.
+databases:
+  - name: fyp-desk-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "17"
+    databaseName: fypdesk
+    ipAllowList: [] # only services inside Render can connect
+
+services:
+  - type: web
+    name: fyp-desk-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fyp-desk-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_PASSWORD
+        sync: false # Render asks for this value when the Blueprint is created
+
+  - type: web
+    name: fyp-desk
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: frontend
+    envVars:
+      - key: API_SCHEME
+        value: https
+      - key: API_HOST
+        fromService:
+          name: fyp-desk-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
