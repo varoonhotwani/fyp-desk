@@ -59,19 +59,20 @@ def test_only_the_leader_manages_the_group(new_group, new_student, new_superviso
     ask(friend, group_id, new_supervisor(), expect=403)
 
 
-def test_supervisor_limit(new_group, new_supervisor):
-    supervisor = new_supervisor(max_groups=1)
-    first, first_leader = new_group()
-    second, second_leader = new_group()
-    third, third_leader = new_group()
-    a = ask(first_leader, first, supervisor)["id"]
-    b = ask(second_leader, second, supervisor)["id"]
+def test_simultaneous_acceptances_cannot_pass_the_supervisor_limit(new_group, new_supervisor):
+    supervisor = new_supervisor(max_groups=2)
+    waiting = [new_group() for _ in range(6)]
+    requests = [ask(leader, group_id, supervisor)["id"] for group_id, leader in waiting]
 
-    with ThreadPoolExecutor(2) as pool:
-        urls = [f"/api/supervision-requests/{i}/accept" for i in (a, b)]
-        codes = sorted(r.status_code for r in pool.map(supervisor.http.post, urls))
-    assert codes == [200, 409]
-    ask(third_leader, third, supervisor, expect=409)
+    def accept(request_id: int) -> int:
+        return supervisor.http.post(f"/api/supervision-requests/{request_id}/accept").status_code
+
+    with ThreadPoolExecutor(6) as pool:
+        codes = list(pool.map(accept, requests))
+    assert sorted(codes) == [200, 200, 409, 409, 409, 409]
+
+    group_id, leader = new_group()
+    ask(leader, group_id, supervisor, expect=409)  # a full supervisor cannot be asked
 
 
 def test_one_open_request_at_a_time(new_group, new_supervisor):
